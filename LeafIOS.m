@@ -39,6 +39,7 @@ __attribute__((objc_root_class)) @interface NSObject
 - (BOOL)isEqualToString:(NSString *)other;
 @end
 @interface NSURL : NSObject
+@property(readonly) NSURL *URLByDeletingLastPathComponent;
 @property(readonly) NSString *host;
 @property(readonly) NSString *scheme;
 @end
@@ -81,7 +82,7 @@ extern int UIApplicationMain(int argc, char **argv, NSString *principal, NSStrin
     self.window.rootViewController = controller;
     [self.window makeKeyAndVisible];
     NSURL *page = [[NSBundle mainBundle] URLForResource:@"index" withExtension:@"html"];
-    [browser loadFileURL:page allowingReadAccessToURL:page];
+    [browser loadFileURL:page allowingReadAccessToURL:page.URLByDeletingLastPathComponent];
     return 1;
 }
 @end

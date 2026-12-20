@@ -66,6 +66,7 @@ async function readAloud(id){
         task.finish=async()=>{
             cancelRead();button.classList.remove('record');button.textContent='再读一次';
             try{
+                if(window.leafResources)await window.leafResources.voice(words[id].voice);
                 const raw=Uint8Array.from(atob(clips[words[id].voice]),char=>char.charCodeAt(0));
                 const reference=await ctx.decodeAudioData(raw.buffer),spoken=new Float32Array(chunks.length*2048);
                 chunks.forEach((chunk,idx)=>spoken.set(chunk,idx*2048));

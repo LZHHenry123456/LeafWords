@@ -20,11 +20,11 @@ try{
   const repo=source==='github'?'LZHHenry123456/LeafWords':'LZHHenry/LeafWords';
   const api=source==='github'?'https://api.github.com/repos/':'https://gitee.com/api/v5/repos/';
   const root=`https://${source}.com/${repo}/releases`;
-  const urls=['LeafWords.apk','LeafWords-1.3.0.ipa','LeafWords.exe','LeafWords-Setup.msi','LeafWords.html'].map(name=>`${root}/download/v1.3.0/${name}`);
+  const urls=['LeafWords.apk','LeafWords-1.3.1.ipa','LeafWords.exe','LeafWords-Setup.msi','LeafWords.html'].map(name=>`${root}/download/v1.3.1/${name}`);
   assert.equal(await js(`$('repo-${source}').value`),repo);
-  await js(`window.fetch=async address=>{window.lastURL=address;return {ok:true,json:async()=>({tag_name:'v1.3.0',assets:${JSON.stringify(urls)}.map(browser_download_url=>({browser_download_url}))})}};queryRelease('${source}')`);
+  await js(`window.fetch=async address=>{window.lastURL=address;return {ok:true,json:async()=>({tag_name:'v1.3.1',assets:${JSON.stringify(urls)}.map(browser_download_url=>({browser_download_url}))})}};queryRelease('${source}')`);
   assert.equal(await js('window.lastURL'),api+repo+'/releases/latest');
-  assert.deepEqual(await js('Array.from(document.querySelectorAll("#releaseStatus a"),item=>item.href)'),[...urls,root+'/tag/v1.3.0']);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("#releaseStatus a"),item=>item.href)'),[...urls,root+'/tag/v1.3.1']);
   await js(`window.fetch=async()=>({ok:false,status:404});queryRelease('${source}')`);
   assert.equal(await js('$("releaseStatus").querySelector("a").href'),root);
  }

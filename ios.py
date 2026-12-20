@@ -1,6 +1,43 @@
-import os, plistlib, struct, subprocess, zipfile, io
+import os, plistlib, struct, subprocess, zipfile, io, json, base64
 from pathlib import Path
 from PIL import Image
+
+def ios_content(html):
+    source=html.read_text('utf8')
+    before,rest=source.split(', clips=',1)
+    audio,tail=rest.split(';\n',1)
+    clips=json.loads(audio)
+    cards,tail=tail.split('const images=',1)
+    photos,tail=tail.split(';\nconst ocrFiles=',1)
+    ocr,code=tail.split(';\n',1)
+    resources={}
+    for key,data in json.loads(photos).items():
+        assert key.isdecimal()
+        resources['photos/'+key+'.jpg']=base64.b64decode(data,validate=True)
+    for start in range(0,len(clips),24):
+        chunk=json.dumps(clips[start:start+24],separators=(',',':'))
+        resources[f'voices/{start//24}.js']=f'clips.splice({start},{len(clips[start:start+24])},...{chunk});'.encode()
+    resources['reader.js']=('Object.assign(ocrFiles,'+ocr+');').encode()
+    loader=Path('ios-loader.js').read_text('utf8')
+    entry=before+', clips=new Array('+str(len(clips))+');\n'+cards+'const images={},ocrFiles={};\n'+loader+'\n'+code
+    assert len(entry.encode())<1024*1024 and 'leafResources' in entry
+    resources['index.html']=entry.encode()
+    print('iOS startup HTML:',len(resources['index.html']),'bytes; files:',len(resources))
+    return resources
+
+def app_icons():
+    logo=Image.open('res/drawable-nodpi/leaf.png').convert('RGBA')
+    base=Image.new('RGB',logo.size,'#197455');base.paste(logo,mask=logo.getchannel('A'))
+    sizes={'Icon':60,'AppIcon60x60':60,'AppIcon40x40':40,'AppIcon29x29':29,'AppIcon20x20':20,'AppIcon76x76':76}
+    result={}
+    for name,points in sizes.items():
+        for scale,suffix in [(1,''),(2,'@2x'),(3,'@3x')]:
+            if name=='AppIcon76x76' and scale==3:continue
+            result[name+suffix+'.png']=points*scale
+    result['AppIcon83.5x83.5@2x.png']=167
+    for name,width in result.items():
+        buffer=io.BytesIO();base.resize((width,width),Image.Resampling.LANCZOS).save(buffer,'PNG')
+        yield name,buffer.getvalue()
 
 def build_ipa(html, output):
     staging = Path('ios-build')
@@ -47,28 +84,29 @@ def build_ipa(html, output):
     else:
         assert struct.unpack_from('<I',commands[0x25],8)[0]==16<<16
     assert all(name.encode() in binary for name in libraries)
-    icons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon60x60']}}
+    icon_names=['AppIcon60x60','AppIcon40x40','AppIcon29x29','AppIcon20x20']
+    icons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':icon_names}}
     info={'CFBundleIdentifier':'cn.leafwords.study','CFBundleName':'LeafWords','CFBundleDisplayName':'词芽','CFBundleExecutable':'LeafWords','CFBundlePackageType':'APPL','CFBundleInfoDictionaryVersion':'6.0','CFBundleShortVersionString':'1.0.0','CFBundleVersion':'1','CFBundleDevelopmentRegion':'zh_CN','CFBundleSupportedPlatforms':['iPhoneOS'],'UIDeviceFamily':[1,2],'LSRequiresIPhoneOS':True,'MinimumOSVersion':'16.0','UIRequiredDeviceCapabilities':['arm64'],'UILaunchScreen':{},'CFBundleIcons':icons,'CFBundleIcons~ipad':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon76x76','AppIcon83.5x83.5']}},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight']}
     info.update(NSCameraUsageDescription='拍摄本题的纸笔听写答案，仅在设备上识别。',NSPhotoLibraryUsageDescription='选择本题的听写照片，仅在设备上识别。',NSMicrophoneUsageDescription='录制跟读并在设备上计算相似度。')
     prefix='Payload/LeafWords.app/'
-    info.update(CFBundleShortVersionString='1.3.0',CFBundleVersion='5')
-    ipa=output/'LeafWords-1.3.0.ipa'
+    info.update(CFBundleShortVersionString='1.3.1',CFBundleVersion='6')
+    ipa=output/'LeafWords-1.3.1.ipa'
     temp=staging/'LeafWords.ipa'
-    logo=Image.open('res/drawable-nodpi/leaf.png').convert('RGBA')
-    base=Image.new('RGB',logo.size,'#197455');base.paste(logo,mask=logo.getchannel('A'))
+    info['CFBundleIconFile']='Icon.png'
+    info['CFBundleIconFiles']=['Icon.png','Icon@2x.png','Icon@3x.png']
+    info['CFBundleIcons~ipad']['CFBundlePrimaryIcon']['CFBundleIconFiles'].extend(icon_names[1:])
+    resources=ios_content(html)
+    resources.update(app_icons())
     with zipfile.ZipFile(temp,'w',zipfile.ZIP_DEFLATED) as package:
         entry=zipfile.ZipInfo(prefix+'LeafWords');entry.create_system=3;entry.external_attr=0o100755<<16
         package.writestr(entry,binary)
         package.writestr(prefix+'Info.plist',plistlib.dumps(info,fmt=plistlib.FMT_BINARY))
-        package.write(html,prefix+'index.html')
-        for name,width in [('60x60@2x',120),('60x60@3x',180),('76x76@2x',152),('83.5x83.5@2x',167)]:
-            buffer=io.BytesIO();base.resize((width,width),Image.Resampling.LANCZOS).save(buffer,'PNG')
-            package.writestr(prefix+'AppIcon'+name+'.png',buffer.getvalue())
+        for name,data in resources.items():package.writestr(prefix+name,data)
     with zipfile.ZipFile(temp) as package:
         assert package.testzip() is None
         assert plistlib.loads(package.read(prefix+'Info.plist'))==info
         assert package.getinfo(prefix+'LeafWords').external_attr>>16==0o100755
-        assert package.read(prefix+'index.html')==html.read_bytes()
+        for name,data in resources.items():assert package.read(prefix+name)==data
     from signing_check import resign_test
     resign_test(temp,staging)
     temp.replace(ipa)

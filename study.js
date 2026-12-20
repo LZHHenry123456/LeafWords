@@ -1,9 +1,9 @@
 const quizNames=['看图选英文','看英文选中文','看中文选英文','混合模式'];
 state.quiz??=3;
-if(state.resume?.format!==2)state.resume=null;
+if(state.resume?.format!==2||!Array.isArray(state.resume.ids)||!state.resume.ids.every(id=>Number.isInteger(id)&&words[id])||!words[state.resume.ids[state.resume.index]])state.resume=null;
 const current=()=>words[session.ids[session.index]], quizActive=()=>session.phase==='quiz';
 const activeResume=()=>state.resume?.book===state.book&&state.resume.unit===state.unit&&state.resume.date===day();
-function picture(word,show=false){const card=cards[word.id];return card?`<img class="photo" src="data:image/jpeg;base64,${images[card[2]]}" alt="${show?esc(word.cn):'选择与情景对应的英文'}">`:`<p class="focus">${esc(word.cn)}</p>`}
+function picture(word,show=false){const card=cards[word.id];return card?`<img class="photo" src="${window.leafResources?window.leafResources.photo(card[2]):'data:image/jpeg;base64,'+images[card[2]]}" alt="${show?esc(word.cn):'选择与情景对应的英文'}">`:`<p class="focus">${esc(word.cn)}</p>`}
 function cardFace(word){const card=cards[word.id];return `<div class="learnrow"><div><h1>${esc(word.en)}</h1><div class="ipa">${card?'/'+esc(card[0])+'/':''} ${audioButton(word.id)}</div><p class="focus spaced">${esc(word.cn)}</p><p class="dim">${esc(word.note)}</p></div>${card?picture(word,true):''}</div>${card?`<div class="example"><small>例句</small>${esc(card[1]).replace(/\[([^\]]+)\]/g,'<b>$1</b>')}</div>`:''}`}
 function quizButtons(){return `<div class="quizmodes">${quizNames.map((name,index)=>`<button aria-pressed="${state.quiz===index}" class="mode ghost ${state.quiz===index?'active':''}" onclick="state.quiz=${index};save();if(modal.open)planSettings();else settings()">${name}</button>`).join('')}</div>`}
 function planSettings(){popup('每日学习设置',field('limit','每日新词量',1,100,'个')+'<h3 class="spaced">单词选义</h3>'+quizButtons()+'<p class="hint">学完本组直接选义，答错会再出题。当日同一词第 3 次出现即归入未掌握，次日可重新检测。计划调整对下一组生效。</p>','完成',"modal.close();go('home')")}
@@ -46,7 +46,7 @@ function question(){
     const record=quizActive()?registerQuestion(word):null;
     const name=learning?'新词学习':quizActive()?quizNames[session.type]:kind==='recall'?'复习听写':modes[['paper','hear','spell'].indexOf(kind)];
     const timed=writing&&kind!=='recall';
-    let html=`<div class="box"><div class="row"><button class="mini" onclick="go(screen)">${icon('close')} 退出</button><b>${name}</b><small>${index+1} / ${ids.length}</small></div><div class="progress"><i style="width:${(index+1)/ids.length*100}%"></i></div><div class="card practice"><span class="chip">${timed?`剩余 <span id="clock">${state.seconds}</span> 秒`:esc(word.unit)}</span>`;
+    let html=`<div class="box"><div class="row"><button class="mini" onclick="go(activePage)">${icon('close')} 退出</button><b>${name}</b><small>${index+1} / ${ids.length}</small></div><div class="progress"><i style="width:${(index+1)/ids.length*100}%"></i></div><div class="card practice"><span class="chip">${timed?`剩余 <span id="clock">${state.seconds}</span> 秒`:esc(word.unit)}</span>`;
     if(learning)html+=cardFace(word)+`<div class="studyactions">${cards[word.id]?`<button class="soft" id="readBtn" onclick="readAloud(${word.id})">${icon('listen')} 跟读打分</button>`:''}<button class="primary" onclick="learn()">${index+1<ids.length?'下一个单词':'开始选义'} ${icon('next')}</button></div><p class="voice" id="voiceResult" aria-live="polite">${cards[word.id]?'本机对比示范音频，评分仅供参考。':''}</p>`;
     else if(quizActive())html+=`<p class="quiznote">今天第 ${record.shows} 次出现${record.shows>=3?' · 已列入未掌握，明天再检测':''}</p>`+optionsFor(word);
     else{

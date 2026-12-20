@@ -3,6 +3,7 @@ let ocrPromise,streamCam,photoToken=0;
 function localScript(content){return URL.createObjectURL(new Blob([content],{type:'application/javascript'}))}
 function loadScript(url){return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.onload=resolve;script.onerror=reject;document.head.append(script)})}
 async function makeReader(){
+    if(window.leafResources)await window.leafResources.ocr();
     if(!window.Tesseract)await loadScript(localScript(atob(ocrFiles.entry)));
     const source=`const localLang='${ocrFiles.lang}',normalFetch=self.fetch.bind(self);self.fetch=(request,...args)=>String(request).includes('eng.traineddata')?Promise.resolve(new Response(Uint8Array.from(atob(localLang),ch=>ch.charCodeAt(0)))):normalFetch(request,...args);`+atob(ocrFiles.worker);
     const embedded=atob(ocrFiles.core)+'\n;self.TesseractCore=TesseractCore;\n'+source;

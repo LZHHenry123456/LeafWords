@@ -6,7 +6,7 @@ function collectAnswer(skip=false){
     if(session.index+1<session.ids.length)return advance();
     stop();session.phase='confirm';session.deadline=0;
     const paper=session.kind==='paper';
-    main.innerHTML=`<div class="box"><section class="card"><div class="row"><h2>核对整组 · ${session.ids.length} 题</h2><button class="mini" onclick="go(screen)">退出</button></div>
+    main.innerHTML=`<div class="box"><section class="card"><div class="row"><h2>核对整组 · ${session.ids.length} 题</h2><button class="mini" onclick="go(activePage)">退出</button></div>
         ${paper?photoTools():''}<p class="hint">请核对题号和拼写，交卷后才显示答案。空题按未答处理。</p>
         <div id="sheets">${session.answers.map((answer,index)=>`<label class="row line">${index+1}. <input aria-label="第${index+1}题" class="aioutput" id="sheet${index}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(answer)}" placeholder="${paper?'识别或手动录入':'未作答'}"></label>`).join('')}</div>
         <div class="actions"><button id="grade" class="primary" onclick="gradeSheet()">交卷并批改</button>${paper?'<button class="ghost" onclick="selfCheck()">对照纸张自评</button>':''}</div><p class="fine" id="disclaimer"></p></section></div>`;

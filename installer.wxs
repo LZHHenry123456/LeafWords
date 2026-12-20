@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-<Product Name="词芽 LeafWords" Id="*" Manufacturer="LeafWords" Language="2052" Codepage="936" Version="1.3.0" UpgradeCode="2DD37184-2CDB-4216-8811-9AC0E292B678">
+<Product Name="词芽 LeafWords" Id="*" Manufacturer="LeafWords" Language="2052" Codepage="936" Version="1.3.1" UpgradeCode="2DD37184-2CDB-4216-8811-9AC0E292B678">
 <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" SummaryCodepage="936" Languages="2052"/>
 <MajorUpgrade DowngradeErrorMessage="已安装更新的词芽版本。"/>
 <MediaTemplate EmbedCab="yes"/>

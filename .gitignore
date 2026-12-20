@@ -11,6 +11,8 @@
 !/update.css
 !/build.py
 !/ios.py
+!/ios-loader.js
+!/test-ios.cjs
 !/signing_check.py
 !/LeafIOS.m
 !/MainActivity.java
