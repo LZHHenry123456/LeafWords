@@ -29,13 +29,14 @@ try{
  }
  await js(`go('config');state.repos={gitee:'bad/repo'};window.downloads=[];window.calls=[];
  document.addEventListener('click',event=>{if(event.target.closest('#deviceDownload')){event.preventDefault();downloads.push(event.target.href)}},true);
- window.nextTag='v1.4.2';window.fetch=async address=>{
+ window.nextTag='v1.4.3';window.fetch=async address=>{
    calls.push(address);const source=address.includes('github')?'github':'gitee';
    if(window.offline||window.failGitee&&source==='gitee')throw Error();
    const tag=nextTag,root='https://'+source+'.com/'+repositories[source];
    return {ok:true,json:async()=>({tag_name:tag,assets:['LeafWords.apk','LeafWords-'+tag.slice(1)+'.ipa','LeafWords.exe','LeafWords-Setup.msi','LeafWords.html'].map(name=>({name,browser_download_url:(window.wrongHost?'https://invalid.example':root)+'/releases/download/'+tag+'/'+name}))})};
  };checkUpdate()`);
  assert(await js(`$('releaseStatus').innerText.includes('当前已是最新版本')&&!downloads.length&&!$('publisherPanel').open&&!$('morePackages').open&&!modal.querySelector('input')&&!state.repos`));
+ assert.equal(await js(`$('publisherPanel').querySelector('summary').textContent`),'发布源');
  assert.equal(await js(`$('packageLinks').querySelectorAll('a').length`),6);
  assert.deepEqual(await js(`[devicePackage('iPhone'),devicePackage('Macintosh',5),devicePackage('Android'),devicePackage('Windows'),devicePackage('Windows LeafPortable'),devicePackage('Linux')]`),['ipa','ipa','apk','msi','exe','html']);
  await js(`nextTag='v1.4.10';choosePublisher('github')`);

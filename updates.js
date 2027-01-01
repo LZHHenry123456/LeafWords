@@ -1,4 +1,4 @@
-const updateVersion='1.4.2';
+const updateVersion='1.4.3';
 const publishers={gitee:'Gitee（推荐）',github:'GitHub（国内网络访问可能不稳定或无法访问）'};
 const repositories={gitee:'LZHHenry/LeafWords',github:'LZHHenry123456/LeafWords'};
 const packageLabels={ipa:'iPhone / iPad · IPA',apk:'Android · APK',msi:'Windows 安装版 · MSI',exe:'Windows 便携版 · EXE',html:'浏览器离线版 · HTML'};
@@ -15,7 +15,7 @@ function checkUpdate(){
     popup('检查更新',`<p class="hint">当前版本 v${updateVersion} · ${packageLabels[devicePackage()]}</p>
         <div id="releaseStatus" aria-live="polite"></div>
         <details id="morePackages" class="spaced" hidden><summary>更多</summary><div id="packageLinks"></div></details>
-        <details class="spaced" id="publisherPanel"><summary>发布员</summary>
+        <details class="spaced" id="publisherPanel"><summary>发布源</summary>
         ${Object.entries(publishers).map(([key,label])=>`<button type="button" style="height:auto;min-height:46px;white-space:normal" id="publisher-${key}" class="full spaced ${key===selected?'primary':'ghost'}" aria-pressed="${key===selected}" onclick="choosePublisher('${key}')">${label}</button>`).join('')}</details>`,'关闭');
     return queryRelease(selected,true);
 }
@@ -60,7 +60,7 @@ async function queryRelease(key,allowFallback=false){
     catch{
         if(!active())return;
         if(allowFallback)return queryRelease(key==='gitee'?'github':'gitee');
-        panel.innerHTML=`<p>暂时无法检查更新，请检查网络或切换发布员。</p><button class="soft" onclick="checkUpdateRetry()">重试</button>`;
+        panel.innerHTML=`<p>暂时无法检查更新，请检查网络或切换发布源。</p><button class="soft" onclick="checkUpdateRetry()">重试</button>`;
         return;
     }finally{clearTimeout(timer)}
     if(!active())return;
@@ -69,7 +69,7 @@ async function queryRelease(key,allowFallback=false){
     $('packageLinks').innerHTML=Object.entries(links).map(([type,url])=>updateLink(url,packageLabels[type])).join('')+updateLink(root+'/releases/tag/'+tag,'查看完整发行说明');
     more.hidden=false;
     if(!newer)return;
-    if(!links[kind]){panel.insertAdjacentHTML('beforeend','<p>适配本机的文件暂未发布，请稍后重试或切换发布员。</p>');return}
+    if(!links[kind]){panel.insertAdjacentHTML('beforeend','<p>适配本机的文件暂未发布，请稍后重试或切换发布源。</p>');return}
     const note=kind==='ipa'?'下载后需自行签名安装。':kind==='html'?'保存后打开新版 HTML。':'下载后请按系统提示安装或打开。';
     panel.insertAdjacentHTML('beforeend',`<p>正在请求下载 ${packageLabels[kind]}。${note}</p>`+updateLink(links[kind],'未开始下载？点此手动下载','deviceDownload'));
     $('deviceDownload').click();

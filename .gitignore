@@ -51,3 +51,6 @@
 !/paper.js
 !/hand-model.js
 !/train_hand.py
+
+!/chi_sim.gz
+!/test-regions.cjs

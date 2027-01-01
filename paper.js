@@ -98,7 +98,7 @@ function renderInk(line,width){
     const out=result.getContext('2d');out.fillStyle='white';out.fillRect(0,0,result.width,result.height);out.drawImage(raw,24,0,result.width-48,result.height);return result;
 }
 
-async function readSeparatedInk(reader,canvas,token){
+async function readSeparatedInk(reader,canvas,token,detector){
     const groups=separateInk(canvas);
     if(!groups.length||groups.length>24)return null;
     const lines=[];
@@ -106,7 +106,18 @@ async function readSeparatedInk(reader,canvas,token){
     for(const line of groups){
         if(token!==photoToken)return null;
         if(line.top<2||line.group.length<3)continue;
+        const middle=line.group[Math.floor(line.group.length/2)];
+        const patch=canvas.getContext('2d').getImageData(middle.left,Math.max(0,line.top-line.tall),middle.wide,line.tall).data;
+        let neutral=0;
+        for(let offset=0;offset<patch.length;offset+=4){
+            const red=patch[offset],green=patch[offset+1],blue=patch[offset+2];
+            if(Math.min(red,green,blue)>140&&Math.max(red,green,blue)-Math.min(red,green,blue)<50)neutral++;
+        }
+        if(neutral<patch.length*.08)continue;
         const image=renderInk(line,canvas.width),votes=[];
+        await detector.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+        const probe=await detector.recognize(image);
+        if(/\p{Script=Han}/u.test(probe.data.text)&&probe.data.confidence>=50)continue;
         for(const mode of ['7','8']){
             if(token!==photoToken)return null;
             await reader.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:'abcdefghijklmnopqrstuvwxyz'});
@@ -114,7 +125,7 @@ async function readSeparatedInk(reader,canvas,token){
             votes.push({text:data.text.trim(),confidence:data.confidence});
         }
         const [first,second]=votes;
-        if(first.text===second.text&&first.text.length===line.group.length&&Math.max(first.confidence,second.confidence)>=25){
+        if(/^[a-zA-Z]+$/.test(first.text)&&first.text===second.text&&first.text.length===line.group.length&&Math.max(first.confidence,second.confidence)>=25){
             lines.push(first.text);confidence=Math.min(confidence,first.confidence,second.confidence);
         }
     }
