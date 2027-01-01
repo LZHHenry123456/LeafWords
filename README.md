@@ -1,4 +1,4 @@
-# 词芽 LeafWords 1.4.1
+# 词芽 LeafWords 1.4.2
 
 纸笔听写整组结束后，系统拍照或选择整页图片。可乱序写，单词留空、短语独占一行。默认分离笔迹并对齐字母，使用离线 OCR；低把握或缺答时请核对后再交卷，可切换分字英文模型。
 
@@ -8,4 +8,4 @@
 
 Windows 运行 `python build.py` 构建全部平台。设置 `LEAF_TOOLCHAINS` 指向含 `jdk/jdk-21.0.7+6` 和 `android-sdk`（平台 36、build-tools 36.0.0）的目录。另需 .NET Framework 4、解压至 `wv` 的 WebView2 SDK、解压至 `wix` 的 WiX 3、`ios-tools` 下的 ziglang 0.13、LLVM 19 的 `llvm/Library/bin/ld64.lld.exe` 和 `rcodesign.exe`。IPA 需另行签名；Android 升级须沿用原签名，切勿上传密钥或密码文件。
 
-默认更新源为 Gitee 的 `LZHHenry/LeafWords` 和 GitHub 的 `LZHHenry123456/LeafWords`。可在设置 → 检查更新中单独配置。两个仓库使用相同版本标签 `v1.4.1`，将 HTML、EXE、MSI、APK、IPA 作为正式发行版附件上传。仅推送源代码不会生成更新下载链接。公开分发前请核实词表、图片和录音授权。
+默认更新源为 Gitee 的 `LZHHenry/LeafWords` 和 GitHub 的 `LZHHenry123456/LeafWords`。在设置 → 检查更新中，点“发布员”切换官方来源，不支持自定义地址。发现新版会请求下载对应设备的文件，点“更多”可选其他格式。安装需按系统提示操作，IPA 仍需自行签名。两个仓库使用相同版本标签 `v1.4.2`，将 HTML、EXE、MSI、APK、IPA 作为正式发行版附件上传。仅推送源代码不会生成更新下载链接。公开分发前请核实词表、图片和录音授权。

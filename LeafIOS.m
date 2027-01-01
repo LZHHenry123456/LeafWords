@@ -31,7 +31,11 @@ __attribute__((objc_root_class)) @interface NSObject
 @property(readonly) CGRect bounds;
 @end
 @interface UIResponder : NSObject @end
+@interface WKPreferences : NSObject
+@property BOOL javaScriptCanOpenWindowsAutomatically;
+@end
 @interface WKWebViewConfiguration : NSObject
+@property(readonly) WKPreferences *preferences;
 @property NSUInteger mediaTypesRequiringUserActionForPlayback;
 @property BOOL allowsInlineMediaPlayback;
 @end
@@ -75,6 +79,7 @@ extern int UIApplicationMain(int argc, char **argv, NSString *principal, NSStrin
     WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
     config.mediaTypesRequiringUserActionForPlayback = 0;
     config.allowsInlineMediaPlayback = 1;
+    config.preferences.javaScriptCanOpenWindowsAutomatically = 1;
     WKWebView *browser = [[WKWebView alloc] initWithFrame:controller.view.bounds configuration:config];
     browser.UIDelegate = self;
     browser.autoresizingMask = (1 << 1) | (1 << 4);

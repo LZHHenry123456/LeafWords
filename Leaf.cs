@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 [assembly:AssemblyTitle("词芽 LeafWords")]
-[assembly:AssemblyVersion("1.4.1.0")]
+[assembly:AssemblyVersion("1.4.2.0")]
 class Entry {
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr LoadLibrary(string fileName);
@@ -35,6 +35,8 @@ class LeafForm:Form {
     async void Launch(object sender,EventArgs args){try{
         var environment=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Entry.root,"profile"));await browser.EnsureCoreWebView2Async(environment);
         var core=browser.CoreWebView2;core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.IsStatusBarEnabled=false;core.SetVirtualHostNameToFolderMapping("leafwords.local",Path.Combine(Entry.root,"content"),CoreWebView2HostResourceAccessKind.DenyCors);
+        string installed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","LeafWords","LeafWords.exe");
+        if(!String.Equals(Application.ExecutablePath,installed,StringComparison.OrdinalIgnoreCase))core.Settings.UserAgent+=" LeafPortable";
         if(Entry.smoke)core.NavigationCompleted+=async delegate(object source,CoreWebView2NavigationCompletedEventArgs result){try{string actual=await core.ExecuteScriptAsync("[words.length,clips.length,document.querySelector('h1').innerText,document.querySelector('dialog').open]");File.WriteAllText("selftest.log",actual);if(!actual.StartsWith("[1300,1151"))Environment.ExitCode=2;}catch(Exception error){Entry.Fail(error);}Close();};
         core.Navigate("https://leafwords.local/index.html");
     }catch(Exception error){Entry.Fail(error);Close();}}

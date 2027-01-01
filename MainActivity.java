@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         setContentView(browser);
         if(android.os.Build.VERSION.SDK_INT>=35)browser.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){public WindowInsets onApplyWindowInsets(View view,WindowInsets insets){view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;}});
-        WebSettings prefs=browser.getSettings();prefs.setJavaScriptEnabled(true);prefs.setDomStorageEnabled(true);prefs.setAllowFileAccess(false);prefs.setAllowContentAccess(false);prefs.setMediaPlaybackRequiresUserGesture(false);
+        WebSettings prefs=browser.getSettings();prefs.setJavaScriptEnabled(true);prefs.setJavaScriptCanOpenWindowsAutomatically(true);prefs.setDomStorageEnabled(true);prefs.setAllowFileAccess(false);prefs.setAllowContentAccess(false);prefs.setMediaPlaybackRequiresUserGesture(false);
         browser.setWebChromeClient(new StudyChrome());
         browser.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request){
