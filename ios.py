@@ -89,8 +89,8 @@ def build_ipa(html, output):
     info={'CFBundleIdentifier':'cn.leafwords.study','CFBundleName':'LeafWords','CFBundleDisplayName':'词芽','CFBundleExecutable':'LeafWords','CFBundlePackageType':'APPL','CFBundleInfoDictionaryVersion':'6.0','CFBundleShortVersionString':'1.0.0','CFBundleVersion':'1','CFBundleDevelopmentRegion':'zh_CN','CFBundleSupportedPlatforms':['iPhoneOS'],'UIDeviceFamily':[1,2],'LSRequiresIPhoneOS':True,'MinimumOSVersion':'16.0','UIRequiredDeviceCapabilities':['arm64'],'UILaunchScreen':{},'CFBundleIcons':icons,'CFBundleIcons~ipad':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon76x76','AppIcon83.5x83.5']}},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight']}
     info.update(NSCameraUsageDescription='拍摄本题的纸笔听写答案，仅在设备上识别。',NSPhotoLibraryUsageDescription='选择本题的听写照片，仅在设备上识别。',NSMicrophoneUsageDescription='录制跟读并在设备上计算相似度。')
     prefix='Payload/LeafWords.app/'
-    info.update(CFBundleShortVersionString='1.3.1',CFBundleVersion='6')
-    ipa=output/'LeafWords-1.3.1.ipa'
+    info.update(CFBundleShortVersionString='1.4.0',CFBundleVersion='7')
+    ipa=output/'LeafWords-1.4.0.ipa'
     temp=staging/'LeafWords.ipa'
     info['CFBundleIconFile']='Icon.png'
     info['CFBundleIconFiles']=['Icon.png','Icon@2x.png','Icon@3x.png']

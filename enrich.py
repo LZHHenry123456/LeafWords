@@ -25,5 +25,5 @@ def compose(records,audio):
     cards,images=lessons(records)
     files={key:encoded(name) for key,name in [('entry','ocr.js'),('worker','worker.js'),('core','core.js'),('lang','eng.gz')]}
     data={'cards':cards,'images':images,'ocrFiles':files,'credits':read('phonetics/cmudict/data/LICENSE')+'\n\nTesseract.js · Apache 2.0\n'+read('ocr-license.txt')}
-    script='\n'.join('const '+name+'='+json.dumps(value,ensure_ascii=False)+';' for name,value in data.items())+'\n'+'\n'.join(read(name) for name in ['app.js','pronounce.js','camera.js','dictate.js','updates.js','study.js'])
+    script='\n'.join('const '+name+'='+json.dumps(value,ensure_ascii=False)+';' for name,value in data.items())+'\n'+'\n'.join(read(name) for name in ['app.js','pronounce.js','hand-model.js','paper.js','camera.js','dictate.js','updates.js','study.js'])
     return read('app.html').replace('</style>',read('update.css')+'</style>').replace('JS_HERE',script).replace('DATA_HERE',json.dumps(records,ensure_ascii=False)).replace('AUDIO_HERE',json.dumps(audio))

@@ -47,3 +47,7 @@
 !/core.js
 !/eng.gz
 !/ocr-license.txt
+
+!/paper.js
+!/hand-model.js
+!/train_hand.py

@@ -1,5 +1,5 @@
 const ocrError='哎呀，无法识别这样的字体！',ocrNotice='批改结果由AI生成，可能识别不准确，结果仅供参考';
-let ocrPromise,streamCam,photoToken=0;
+let ocrPromise,photoToken=0;
 function localScript(content){return URL.createObjectURL(new Blob([content],{type:'application/javascript'}))}
 function loadScript(url){return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.onload=resolve;script.onerror=reject;document.head.append(script)})}
 async function makeReader(){
@@ -11,7 +11,6 @@ async function makeReader(){
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.() '-",preserve_interword_spaces:'1'});
     return worker;
 }
-function closeLens(){streamCam?.getTracks().forEach(track=>track.stop());streamCam=null}
 async function paperImage(blob){
     const url=URL.createObjectURL(blob),image=new Image();
     try{image.src=url;await image.decode()}finally{URL.revokeObjectURL(url)}
@@ -44,51 +43,53 @@ function cleanPaper(canvas){
     const result=document.createElement('canvas'),factor=Math.min(4,1600/(right-left+1),1800/(bottom-top+1),Math.max(1,86/(bottom-top+1)));
     result.width=Math.ceil((right-left+1)*factor)+48;result.height=Math.ceil((bottom-top+1)*factor)+48;
     const out=result.getContext('2d');out.fillStyle='white';out.fillRect(0,0,result.width,result.height);out.drawImage(binary,left,top,right-left+1,bottom-top+1,24,24,result.width-48,result.height-48);
-    return result;
+    return deskewPaper(result);
 }
 async function scanPhoto(blob){
-    if(session?.phase!=='confirm')return;
-    closeLens();const token=++photoToken,area=$('scanArea'),start=+$('scanStart').value,remaining=session.ids.length-start;
+    if(session?.phase!=='confirm'||$('grade').disabled)return;
+    const token=++photoToken,area=$('scanArea'),remaining=session.ids.length;
+    const preferHand=$('preferHand').checked;
+    $('grade').disabled=true;
     area.innerHTML='<p>正在本机识别…</p>';let timer;
     try{
         const original=await paperImage(blob),clean=cleanPaper(original);
+        const hand=handRead(clean);
         const read=async()=>{
+            if(preferHand&&hand)return hand;
             ocrPromise??=makeReader().catch(error=>{ocrPromise=null;throw error});
             const reader=await ocrPromise;let best=null;
             for(const [canvas,mode] of [[clean,'6'],[original,'6'],[clean,remaining===1?'7':'11'],[clean,'8']]){
                 if(token!==photoToken)return;
                 await reader.setParameters({tessedit_pageseg_mode:mode,user_defined_dpi:'300'});
                 const {data}=await reader.recognize(canvas);
-                const lines=data.text.split(/\r?\n/).map(line=>line.replace(/^\s*\d+\s*[.)-]?\s*/,'').replace(/\s+/g,' ').trim()).filter(line=>/[a-z]/i.test(line)&&line.length<=160);
+                const lines=data.text.split(/\r?\n/).map(line=>line.replace(/^\s*\d+\s*[.)-]?\s*/,'').trim()).filter(line=>/[a-z]/i.test(line)&&line.length<=160);
                 const score=data.confidence+Math.min(remaining,lines.length)*6;
                 if(lines.length&&(!best||score>best.score))best={score,lines,confidence:data.confidence};
-                if(lines.length&&data.confidence>=78)break;
+                if(lines.length&&data.confidence>=78&&paperEntries(lines).length>=remaining)break;
             }
-            return best;
+            return hand&&(!best||best.confidence<35&&hand.confidence>72)?hand:best;
         };
         const result=await Promise.race([read(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),50000)})]);
         if(token!==photoToken)return;
         if(!result)throw Error('unreadable');
-        const count=Math.min(remaining,result.lines.length);
-        for(let index=0;index<count;index++)$('sheet'+(start+index)).value=result.lines[index];
-        $('scanStart').value=String(Math.min(session.ids.length-1,start+count));
+        const entries=paperEntries(result.lines),count=Math.min(remaining,entries.length);
+        if(!count)throw Error('unreadable');
+        const fields=Array.from(document.querySelectorAll('#sheets input'));
+        if(fields.some(field=>field.value.trim())&&!confirm('用这张照片的识别结果替换已填写的内容？')){
+            area.textContent='已保留原来的答案。';return;
+        }
+        fields.forEach((field,index)=>field.value=entries[index]||'');
         session.ocr=true;$('disclaimer').textContent=ocrNotice;
-        area.innerHTML=`<p class="notice">填入第 ${start+1} 至 ${start+count} 题。${result.lines.length>remaining?'多余行未填入。':''}${result.confidence<65?'识别把握较低。':''}请核对是否漏行或错位，可直接修改。</p>`;
+        const extra=entries.slice(count);
+        area.innerHTML=`<p class="notice">已填入 ${count} / ${remaining} 项。${result===hand?'已使用分字手写模型。':''}${result.confidence<65?'识别把握较低。':''}交卷前请核对拼写。${extra.length?'未填入：'+esc(extra.join('、')):''}</p>`;
     }catch(error){
         if(token!==photoToken)return;
         if(error.message==='timeout'){photoToken++;ocrPromise?.then(reader=>reader.terminate()).catch(()=>{});ocrPromise=null}
         const message=['blank','unreadable'].includes(error.message)?ocrError:error.message==='timeout'?'识别超时，请分段拍摄。':error.name==='EncodingError'?'照片无法打开，请改用 JPG 或 PNG。':'本机识别组件未能运行，请重试。';
         area.innerHTML=`<div class="notice">${message}</div><p class="hint">未计错。可重拍，或直接手动填写。</p>`;
-    }finally{clearTimeout(timer)}
+    }finally{clearTimeout(timer);if(area===$('scanArea')&&$('grade'))$('grade').disabled=false}
 }
-function photoTools(){return `<div class="actions"><button class="primary" onclick="openLens()">拍照识别</button><button class="ghost" onclick="$('answerPhoto').click()">选择照片</button>${['answerPhoto','capturePhoto'].map(id=>`<input type="file" id="${id}" hidden accept="image/*" ${id==='capturePhoto'?'capture="environment"':''} onchange="if(this.files[0])scanPhoto(this.files[0]);this.value=''">`).join('')}</div><p class="hint">每行一个答案，按顺序拍摄。建议每张不超过 10 行，识别后可修改。照片不上传。</p><label>从第 <select id="scanStart">${session.ids.map((_,index)=>`<option value="${index}">${index+1}</option>`).join('')}</select> 题开始填入</label><div id="scanArea" aria-live="polite"></div>`}
-async function openLens(){
-    closeLens();const token=++photoToken;
-    if(!navigator.mediaDevices?.getUserMedia){$('capturePhoto').click();return}
-    try{
-        const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});
-        if(token!==photoToken){camera.getTracks().forEach(track=>track.stop());return}
-        streamCam=camera;$('scanArea').innerHTML='<video id="lens" autoplay playsinline muted class="preview"></video><div class="actions"><button class="primary" onclick="snap()">拍摄并识别</button><button class="ghost" onclick="closeLens();$(\'scanArea\').innerHTML=\'\'">取消</button></div>';$('lens').srcObject=camera;
-    }catch{if(token===photoToken)$('scanArea').innerHTML='<p class="hint">请允许相机权限，或使用系统相机拍照后选择照片。</p><button class="soft" onclick="$(\'capturePhoto\').click()">打开系统相机</button>'}
-}
-function snap(){const video=$('lens');if(!video?.videoWidth)return;const canvas=document.createElement('canvas'),token=photoToken;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);closeLens();canvas.toBlob(blob=>{if(token===photoToken)scanPhoto(blob)})}
+function photoTools(){return `<div class="actions"><button class="primary" onclick="$('capturePhoto').click()">拍照识别</button><button class="ghost" onclick="$('answerPhoto').click()">选择整页照片</button>${['answerPhoto','capturePhoto'].map(id=>`<input type="file" id="${id}" hidden accept="image/*" ${id==='capturePhoto'?'capture="environment"':''} onchange="if(this.files[0])scanPhoto(this.files[0]);this.value=''">`).join('')}</div>
+    <p class="hint">整页入镜即可，无需按题号书写。单词之间留空，短语请单独一行。照片仅在本机处理。</p>
+    <label><input type="checkbox" id="preferHand"> 优先识别分开书写的英文字母</label>
+    <div id="scanArea" aria-live="polite"></div>`}
