@@ -20,7 +20,17 @@ function selfCheck(){
 }
 function gradeSheet(){
     if(!session||!['confirm','self'].includes(session.phase)||$('grade')?.disabled)return;
-    const self=session.phase==='self';stop();session.phase='graded';
+    const self=session.phase==='self';
+    if(!self&&session.reviewPhoto){
+        const empty=Array.from(document.querySelectorAll('#sheets input')).filter(field=>!field.value.trim()).length;
+        const snapshot=JSON.stringify(Array.from(document.querySelectorAll('#sheets input'),field=>field.value));
+        if(session.confirmedSheet!==snapshot){
+            session.confirmedSheet=snapshot;
+            $('disclaimer').textContent=(empty?`还有 ${empty} 个空格，交卷后会按未答计错。`:'请核对识别出的拼写。')+ocrNotice;
+            $('grade').textContent='已核对，确认交卷';return;
+        }
+    }
+    stop();session.phase='graded';
     const paper=!self&&session.kind==='paper'?alignPaper(Array.from(document.querySelectorAll('#sheets input'),field=>field.value.trim())):null;
     const rows=session.ids.map((id,index)=>{
         const word=words[id],value=self?'':paper?paper[index]:$('sheet'+index).value.trim();

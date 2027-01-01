@@ -15,7 +15,7 @@ const {pathToFileURL}=require('node:url');
         assert.equal(await js('!!document.querySelector("#bootCard")'),false);
         assert.deepEqual(await js('[words.length,clips.length,clips.filter(Boolean).length,!!ocrFiles.entry]'),[1300,1151,0,false]);
         await page.locator('dialog .primary').click();
-        await page.screenshot({path:'ios-build/home-1.4.0.png'});
+        await page.screenshot({path:'ios-build/home-1.4.1.png'});
         await page.locator('.hero button').first().click();
         await page.waitForFunction('document.querySelector(".photo")?.naturalWidth>0 && !!clips[0]',null,{timeout:8000});
         assert.equal(await js('current().en'),'guitar');

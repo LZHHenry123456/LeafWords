@@ -55,18 +55,23 @@ async function scanPhoto(blob){
         const original=await paperImage(blob),clean=cleanPaper(original);
         const hand=handRead(clean);
         const read=async()=>{
-            if(preferHand&&hand)return hand;
+
             ocrPromise??=makeReader().catch(error=>{ocrPromise=null;throw error});
             const reader=await ocrPromise;let best=null;
+            const isolated=await readSeparatedInk(reader,original,token);
+            if(token!==photoToken)return;
+            if(isolated&&isolated.lines.length>=remaining)return isolated;
+            if(preferHand&&hand&&!isolated)return hand;
             for(const [canvas,mode] of [[clean,'6'],[original,'6'],[clean,remaining===1?'7':'11'],[clean,'8']]){
                 if(token!==photoToken)return;
-                await reader.setParameters({tessedit_pageseg_mode:mode,user_defined_dpi:'300'});
+                await reader.setParameters({tessedit_pageseg_mode:mode,user_defined_dpi:'300',tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.() '-"});
                 const {data}=await reader.recognize(canvas);
                 const lines=data.text.split(/\r?\n/).map(line=>line.replace(/^\s*\d+\s*[.)-]?\s*/,'').trim()).filter(line=>/[a-z]/i.test(line)&&line.length<=160);
-                const score=data.confidence+Math.min(remaining,lines.length)*6;
+                const score=data.confidence;
                 if(lines.length&&(!best||score>best.score))best={score,lines,confidence:data.confidence};
                 if(lines.length&&data.confidence>=78&&paperEntries(lines).length>=remaining)break;
             }
+            if(isolated&&(!best||best.confidence<65||preferHand||paperEntries(best.lines).length<=isolated.lines.length))return isolated;
             return hand&&(!best||best.confidence<35&&hand.confidence>72)?hand:best;
         };
         const result=await Promise.race([read(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),50000)})]);
@@ -80,8 +85,11 @@ async function scanPhoto(blob){
         }
         fields.forEach((field,index)=>field.value=entries[index]||'');
         session.ocr=true;$('disclaimer').textContent=ocrNotice;
+        session.reviewPhoto=result.confidence<65||count<remaining;
+        session.confirmedSheet=null;
+        $('grade').textContent='交卷并批改';
         const extra=entries.slice(count);
-        area.innerHTML=`<p class="notice">已填入 ${count} / ${remaining} 项。${result===hand?'已使用分字手写模型。':''}${result.confidence<65?'识别把握较低。':''}交卷前请核对拼写。${extra.length?'未填入：'+esc(extra.join('、')):''}</p>`;
+        area.innerHTML=`<p class="notice">识别到 ${count} 项，共 ${remaining} 题（不是得分）。${result.separated?'已分离笔迹。':''}${result===hand?'已使用分字手写模型。':''}${result.confidence<65?'识别把握较低。':''}交卷前请核对拼写。${extra.length?'未填入：'+esc(extra.join('、')):''}</p>`;
     }catch(error){
         if(token!==photoToken)return;
         if(error.message==='timeout'){photoToken++;ocrPromise?.then(reader=>reader.terminate()).catch(()=>{});ocrPromise=null}
